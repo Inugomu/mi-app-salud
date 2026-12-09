@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi App Salud & Hábitos</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <main class="app-container">
+        <header class="app-header">
+            <h1>Mi Espacio Salud</h1>
+            <span id="estado-badge" class="badge">Ventana de comida</span>
+        </header>
+
+        <!-- Espacio reservado para tu Mascota Virtual -->
+        <section class="card mascota-placeholder">
+            <p>🐾 <strong>Tu compañero:</strong> Listo para empezar el día</p>
+        </section>
+
+        <!-- VISTA 1: INICIO (AYUNO + RESUMEN MACROS) -->
+        <div id="vista-inicio" class="vista">
+            <!-- Resumen Rápido de Calorías y Proteína -->
+            <section class="card">
+                <div class="card-header">
+                    <h2>Resumen de Hoy</h2>
+                    <span id="kcal-restantes" class="badge activo">1200 kcal libres</span>
+                </div>
+                <div class="macro-item">
+                    <div class="macro-label">
+                        <span>Calorías</span>
+                        <span id="txt-calorias">0 / 1200 kcal</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div id="barra-calorias" class="progress-fill"></div>
+                    </div>
+                </div>
+                <div class="macro-item">
+                    <div class="macro-label">
+                        <span>Proteína (prioridad)</span>
+                        <span id="txt-proteina">0 / 90 g</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div id="barra-proteina" class="progress-fill success"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Módulo de Ayuno -->
+            <section class="card ayuno-card">
+                <div class="card-header">
+                    <h2>Ayuno Intermitente</h2>
+                    <select id="meta-horas">
+                        <option value="14">14:10</option>
+                        <option value="16" selected>16:8</option>
+                        <option value="18">18:6</option>
+                    </select>
+                </div>
+
+                <div class="timer-display">
+                    <span id="tiempo-transcurrido">00:00:00</span>
+                    <div class="progress-bar">
+                        <div id="barra-progreso" class="progress-fill"></div>
+                    </div>
+                    <small id="texto-porcentaje">0% de tu meta</small>
+                </div>
+
+                <div class="controles">
+                    <button id="btn-toggle-ayuno" class="btn-primary">Iniciar Ayuno</button>
+                    <div id="panel-editar" class="editar-inicio oculto">
+                        <label for="input-inicio">Editar hora inicio:</label>
+                        <input type="datetime-local" id="input-inicio">
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- VISTA 2: COMIDAS Y CATÁLOGO -->
+        <div id="vista-comidas" class="vista oculto">
+            <!-- Registrar comida desde tu catálogo -->
+            <section class="card">
+                <div class="card-header">
+                    <h2>Agregar a mi día</h2>
+                </div>
+                <div class="form-row">
+                    <select id="select-alimento" class="flex-2"></select>
+                    <input type="number" id="input-cantidad" value="1" min="0.25" step="0.25" class="flex-1" title="Porciones">
+                    <button id="btn-sumar-comida" class="btn-primary btn-sm">+</button>
+                </div>
+
+                <h3 class="subtitulo">Comidas de hoy</h3>
+                <ul id="lista-comidas-hoy" class="lista-items"></ul>
+            </section>
+
+            <!-- Crear nuevo alimento en tu catálogo personal -->
+            <section class="card">
+                <div class="card-header">
+                    <h2>Nuevo alimento en mi catálogo</h2>
+                </div>
+                <form id="form-nuevo-alimento" class="form-stack">
+                    <input type="text" id="food-nombre" placeholder="Ej: Chapsui de pollo" required>
+                    <input type="text" id="food-porcion" placeholder="Porción (Ej: 1 plato, 100g)" required>
+                    <div class="form-row">
+                        <input type="number" id="food-kcal" placeholder="Calorías (kcal)" min="0" required>
+                        <input type="number" id="food-prot" placeholder="Proteína (g)" min="0" step="0.1" required>
+                    </div>
+                    <button type="submit" class="btn-secondary">Guardar en catálogo</button>
+                </form>
+            </section>
+        </div>
+    </main>
+
+    <!-- Barra de navegación inferior tipo app -->
+    <nav class="bottom-nav">
+        <button class="nav-btn active" data-target="vista-inicio">⏱️ Hoy</button>
+        <button class="nav-btn" data-target="vista-comidas">🥗 Comidas</button>
+    </nav>
+
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
