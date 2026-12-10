@@ -1,5 +1,12 @@
 import { Alimento } from './Alimento.js';
 
+export const TIEMPOS_COMIDA = [
+    { id: 'desayuno', nombre: 'Desayuno', icono: '🌅' },
+    { id: 'almuerzo', nombre: 'Almuerzo', icono: '☀️' },
+    { id: 'once', nombre: 'Once', icono: '🍵' },
+    { id: 'snacks', nombre: 'Snacks', icono: '🍎' }
+];
+
 export class DiarioNutricional {
     constructor(metaCalorias = 1200, metaProteina = 90, catalogo = null, registrosPorDia = {}, inventario = null) {
         this.metaCalorias = Number(metaCalorias);
@@ -19,15 +26,47 @@ export class DiarioNutricional {
 
     cargarCatalogoBase() {
         return [
-            new Alimento('a1', 'Pechuga de pollo', '150g', 240, 45),
-            new Alimento('a2', 'Huevo entero', '2 unidades', 150, 12.6),
-            new Alimento('a3', 'Atún al agua', '1 lata (120g)', 130, 28),
-            new Alimento('a4', 'Proteína de soja texturizada', '50g seco', 165, 25),
-            new Alimento('a5', 'Carne molida magra', '150g', 280, 32),
-            new Alimento('a6', 'Yogurt proteico / natural', '1 unidad (150g)', 110, 12),
-            new Alimento('a7', 'Ensalada (lechuga, tomate, brócoli)', '1 plato grande', 65, 3),
-            new Alimento('a8', 'Pan integral / marraqueta', '1 unidad (100g)', 245, 8)
+            new Alimento('a1', 'Pechuga de pollo', '100g', 165, 31),
+            new Alimento('a2', 'Huevo entero', '1 unidad (55g)', 75, 6.3),
+            new Alimento('a3', 'Atún al agua', '100g', 108, 23),
+            new Alimento('a4', 'Proteína de soja texturizada', '100g seco', 330, 50),
+            new Alimento('a5', 'Carne molida magra', '100g', 185, 21),
+            new Alimento('a6', 'Yogurt proteico / natural', '100g', 73, 8),
+            new Alimento('a7', 'Ensalada (lechuga, tomate, brócoli)', '100g', 32, 1.5),
+            new Alimento('a8', 'Pan integral / marraqueta', '100g', 245, 8)
         ];
+    }
+
+    extraerGramosBase(porcionTexto) {
+        const match = String(porcionTexto || '').match(/(\d+(?:[.,]\d+)?)\s*(g|gr|grs|ml)\b/i);
+        if (match) {
+            return parseFloat(match[1].replace(',', '.'));
+        }
+        return 100; // Por defecto asume referencia por 100g/ml si no dice otra unidad
+    }
+
+    calcularNutrientes(alimentoId, cantidad, modo = 'gramos') {
+        const alimento = this.catalogo.find(a => a.id === alimentoId);
+        if (!alimento) return { calorias: 0, proteina: 0, factorStock: 0, etiquetaPorcion: '' };
+
+        const valor = Math.max(0, Number(cantidad) || 0);
+        if (modo === 'gramos') {
+            const gramosBase = this.extraerGramosBase(alimento.porcionTexto);
+            const factor = gramosBase > 0 ? (valor / gramosBase) : 1;
+            return {
+                calorias: Math.round(alimento.calorias * factor),
+                proteina: Number((alimento.proteina * factor).toFixed(1)),
+                factorStock: Number(factor.toFixed(2)),
+                etiquetaPorcion: `${valor}g`
+            };
+        } else {
+            return {
+                calorias: Math.round(alimento.calorias * valor),
+                proteina: Number((alimento.proteina * valor).toFixed(1)),
+                factorStock: valor,
+                etiquetaPorcion: `${valor} x ${alimento.porcionTexto}`
+            };
+        }
     }
 
     actualizarMetas(kcal, proteina) {
@@ -67,7 +106,7 @@ export class DiarioNutricional {
         delete this.inventario[alimentoId];
     }
 
-    registrarComidaHoy(alimentoId, cantidad = 1) {
+    registrarComidaHoy(alimentoId, cantidad = 100, modo = 'gramos', tiempo = 'almuerzo') {
         const hoy = this.obtenerFechaHoy();
         if (!this.registrosPorDia[hoy]) {
             this.registrosPorDia[hoy] = [];
@@ -76,29 +115,39 @@ export class DiarioNutricional {
         const alimento = this.catalogo.find(a => a.id === alimentoId);
         if (!alimento) return null;
 
-        const cantNum = Number(cantidad) || 1;
+        const calc = this.calcularNutrientes(alimentoId, cantidad, modo);
         const registro = {
             registroId: 'reg_' + Date.now() + Math.random().toString(16).slice(2, 6),
             alimentoId: alimento.id,
-            cantidad: cantNum,
+            cantidad: calc.factorStock,
+            tiempo: tiempo || 'almuerzo',
             nombre: alimento.nombre,
-            porcion: `${cantNum} x ${alimento.porcionTexto}`,
-            calorias: Math.round(alimento.calorias * cantNum),
-            proteina: Number((alimento.proteina * cantNum).toFixed(1))
+            porcion: calc.etiquetaPorcion,
+            calorias: calc.calorias,
+            proteina: calc.proteina
         };
 
         this.registrosPorDia[hoy].push(registro);
 
-        if (this.obtenerStock(alimento.id) > 0) {
-            this.ajustarStock(alimento.id, -cantNum);
+        if (this.obtenerStock(alimento.id) > 0 && calc.factorStock > 0) {
+            this.ajustarStock(alimento.id, -calc.factorStock);
         }
 
         return registro;
     }
 
-    registrarMenuCompletoHoy(items) {
+    moverComidaTiempo(registroId, nuevoTiempo) {
+        const hoy = this.obtenerFechaHoy();
+        if (!this.registrosPorDia[hoy]) return;
+        const reg = this.registrosPorDia[hoy].find(r => r.registroId === registroId);
+        if (reg) {
+            reg.tiempo = nuevoTiempo;
+        }
+    }
+
+    registrarMenuCompletoHoy(items, tiempo = 'almuerzo') {
         items.forEach(item => {
-            this.registrarComidaHoy(item.id, 1);
+            this.registrarComidaHoy(item.id, 1, 'porcion', tiempo);
         });
     }
 

@@ -425,6 +425,72 @@ body {
     background: var(--ink);
 }
 
+/* BLOQUES DE TIEMPOS DE COMIDA (DESAYUNO, ALMUERZO, ONCE, SNACKS) */
+.tiempos-comida-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.tiempo-comida-grupo {
+    background: var(--bg);
+    border: 1.5px solid var(--ink);
+    border-radius: 18px;
+    padding: 12px;
+}
+
+.tiempo-grupo-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.tiempo-grupo-titulo {
+    font-size: 0.88rem;
+    font-weight: 800;
+}
+
+.tiempo-grupo-kcal {
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: var(--muted);
+}
+
+.lista-tiempo-items {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.comida-registrada-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #FFFFFF;
+    border: 1px solid #D4D4D8;
+    border-radius: 12px;
+    padding: 8px 10px;
+    gap: 6px;
+}
+
+.comida-row-acciones {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.select-mover-tiempo {
+    padding: 3px 8px !important;
+    font-size: 0.7rem !important;
+    border-radius: 999px !important;
+    background: var(--peach-soft) !important;
+    border: 1px solid var(--ink) !important;
+    font-weight: 700 !important;
+}
+
 /* PESTAÑA OBJETIVO Y PROGRESO CORPORAL */
 .objetivo-pesos-row {
     display: grid;
@@ -711,31 +777,13 @@ body {
 
 .camera-area {
     margin-top: 10px;
-    position: relative;
     border-radius: 16px;
     overflow: hidden;
     border: 1.5px solid var(--ink);
-    background: #000000;
+    background: #14141A;
     display: flex;
     flex-direction: column;
     align-items: center;
-}
-
-.camera-area video {
-    width: 100%;
-    max-height: 200px;
-    object-fit: cover;
-    display: block;
-}
-
-.scanner-guide-line {
-    position: absolute;
-    top: 45%;
-    left: 12%;
-    right: 12%;
-    height: 2px;
-    background: #EF4444;
-    box-shadow: 0 0 8px #EF4444;
 }
 
 .camera-area button {

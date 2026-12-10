@@ -1,5 +1,5 @@
 import { Ayuno } from './models/Ayuno.js';
-import { DiarioNutricional } from './models/DiarioNutricional.js';
+import { DiarioNutricional, TIEMPOS_COMIDA } from './models/DiarioNutricional.js';
 import { RutinaSemanal } from './models/RutinaSemanal.js';
 import { Mascota, CATALOGO_ACCESORIOS } from './models/Mascota.js';
 import { PerfilObjetivo } from './models/PerfilObjetivo.js';
@@ -25,8 +25,7 @@ class AppController {
         this.petDrawerAbierto = false;
         this.fotoTemporalBase64 = null;
 
-        this.streamCamara = null;
-        this.intervaloEscaner = null;
+        this.html5QrScanner = null;
 
         this.offsetSemanasHistorial = 0;
         this.fechaSeleccionadaHistorial = this.nutricion.obtenerFechaHoy();
@@ -85,7 +84,7 @@ class AppController {
         this.inputHoraFin = document.getElementById('input-hora-fin');
         this.tagDiaFin = document.getElementById('tag-dia-fin');
 
-        // Nutrición, Bodega y Escáner
+        // Nutrición por gramos + tiempos de comida + Escáner
         this.bigKcalConsumidas = document.getElementById('big-kcal-consumidas');
         this.btnQuickAddFood = document.getElementById('btn-quick-add-food');
         this.kcalRestantes = document.getElementById('kcal-restantes');
@@ -93,10 +92,17 @@ class AppController {
         this.barraCalorias = document.getElementById('barra-calorias');
         this.txtProteina = document.getElementById('txt-proteina');
         this.barraProteina = document.getElementById('barra-proteina');
+
+        this.previewCalculoComida = document.getElementById('preview-calculo-comida');
         this.selectAlimento = document.getElementById('select-alimento');
         this.inputCantidad = document.getElementById('input-cantidad');
+        this.selectModoCantidad = document.getElementById('select-modo-cantidad');
+        this.selectTiempoComida = document.getElementById('select-tiempo-comida');
         this.btnSumarComida = document.getElementById('btn-sumar-comida');
-        this.listaComidasHoy = document.getElementById('lista-comidas-hoy');
+
+        this.resumenComidasPill = document.getElementById('resumen-comidas-pill');
+        this.contenedorTiemposComida = document.getElementById('contenedor-tiempos-comida');
+
         this.badgeDespensaCount = document.getElementById('badge-despensa-count');
         this.listaPlanSugerido = document.getElementById('lista-plan-sugerido');
 
@@ -111,7 +117,6 @@ class AppController {
         this.btnAbrirEscaner = document.getElementById('btn-abrir-escaner');
         this.btnCerrarEscaner = document.getElementById('btn-cerrar-escaner');
         this.scannerCameraArea = document.getElementById('scanner-camera-area');
-        this.scannerVideo = document.getElementById('scanner-video');
         this.inputBarcodeManual = document.getElementById('input-barcode-manual');
         this.btnBuscarBarcode = document.getElementById('btn-buscar-barcode');
         this.scannerStatus = document.getElementById('scanner-status');
@@ -218,6 +223,15 @@ class AppController {
         });
     }
 
+    actualizarPreviewComida() {
+        if (!this.selectAlimento || !this.previewCalculoComida) return;
+        const id = this.selectAlimento.value;
+        const cant = Number(this.inputCantidad.value) || 0;
+        const modo = this.selectModoCantidad.value;
+        const calc = this.nutricion.calcularNutrientes(id, cant, modo);
+        this.previewCalculoComida.textContent = `${calc.calorias} kcal · ${calc.proteina}g P`;
+    }
+
     procesarFotoComprimida(file) {
         return new Promise((resolve) => {
             const reader = new FileReader();
@@ -239,48 +253,47 @@ class AppController {
         });
     }
 
+    // Escáner universal compatible con Safari iPhone (html5-qrcode)
     async iniciarEscaner() {
-        if (!('BarcodeDetector' in window)) {
-            this.scannerStatus.textContent = 'Tu navegador PC no soporta cámara directa, escribe el código abajo o úsalo en el cel.';
+        if (typeof window.Html5Qrcode === 'undefined') {
+            this.scannerStatus.textContent = 'No cargó la librería de cámara. Escribe el código manualmente.';
             return;
         }
 
         try {
-            this.streamCamara = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode: 'environment' }
-            });
-            this.scannerVideo.srcObject = this.streamCamara;
             this.scannerCameraArea.classList.remove('oculto');
-            this.scannerStatus.textContent = 'Apunta la cámara al código de barras...';
+            this.scannerStatus.textContent = 'Solicitando permiso de cámara...';
 
-            const detector = new window.BarcodeDetector({
-                formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e']
-            });
+            if (this.html5QrScanner) {
+                await this.detenerEscaner();
+                this.scannerCameraArea.classList.remove('oculto');
+            }
 
-            this.intervaloEscaner = setInterval(async () => {
-                if (this.scannerVideo.readyState === this.scannerVideo.HAVE_ENOUGH_DATA) {
-                    const codigos = await detector.detect(this.scannerVideo);
-                    if (codigos.length > 0) {
-                        const codigoLeido = codigos[0].rawValue;
-                        this.detenerEscaner();
-                        this.inputBarcodeManual.value = codigoLeido;
-                        this.consultarProductoOpenFoodFacts(codigoLeido);
-                    }
-                }
-            }, 500);
+            this.html5QrScanner = new window.Html5Qrcode('html5-qr-reader');
+            await this.html5QrScanner.start(
+                { facingMode: 'environment' },
+                { fps: 10, qrbox: { width: 250, height: 140 } },
+                (codigoLeido) => {
+                    this.detenerEscaner();
+                    this.inputBarcodeManual.value = codigoLeido;
+                    this.consultarProductoOpenFoodFacts(codigoLeido);
+                },
+                () => {}
+            );
+            this.scannerStatus.textContent = 'Enfoca el código de barras del producto...';
         } catch (err) {
-            this.scannerStatus.textContent = 'No se pudo abrir la cámara. Revisa los permisos o escribe el código.';
+            this.scannerCameraArea.classList.add('oculto');
+            this.scannerStatus.textContent = 'Permiso de cámara denegado o no disponible. Verifica Ajustes > Safari > Cámara.';
         }
     }
 
-    detenerEscaner() {
-        if (this.intervaloEscaner) {
-            clearInterval(this.intervaloEscaner);
-            this.intervaloEscaner = null;
-        }
-        if (this.streamCamara) {
-            this.streamCamara.getTracks().forEach(t => t.stop());
-            this.streamCamara = null;
+    async detenerEscaner() {
+        if (this.html5QrScanner) {
+            try {
+                await this.html5QrScanner.stop();
+                this.html5QrScanner.clear();
+            } catch (e) {}
+            this.html5QrScanner = null;
         }
         if (this.scannerCameraArea) {
             this.scannerCameraArea.classList.add('oculto');
@@ -305,11 +318,11 @@ class AppController {
                 const prot = Number((nutr['proteins_100g'] || nutr['proteins'] || 0).toFixed(1));
 
                 document.getElementById('food-nombre').value = `${nombre}${marca}`;
-                document.getElementById('food-porcion').value = prod.serving_size || '100g';
+                document.getElementById('food-porcion').value = '100g';
                 document.getElementById('food-kcal').value = kcal;
                 document.getElementById('food-prot').value = prot;
 
-                this.scannerStatus.textContent = `✓ Encontrado: ${nombre}. Pon cuántas unidades compraste y guarda.`;
+                this.scannerStatus.textContent = `✓ Encontrado: ${nombre} (valores por 100g). Guarda abajo.`;
             } else {
                 this.scannerStatus.textContent = 'No apareció en la base pública. Ingrésalo manualmente abajo.';
             }
@@ -511,12 +524,13 @@ class AppController {
             });
         });
 
+        // Iniciar / Terminar Ayuno
         this.btnToggle.addEventListener('click', () => {
             if (this.ayuno.activo) {
                 this.ayuno.terminar();
                 this.mascota.ganarRecompensa(30, 20);
             } else {
-                this.ayuno.metaHoras = Number(this.selectMeta.value);
+                this.ayuno.metaHoras = Number(this.selectMeta.value) || 16;
                 this.ayuno.iniciar(this.inputHoraInicio.value);
             }
             this.guardarYActualizar();
@@ -537,14 +551,26 @@ class AppController {
             this.guardarYActualizar();
         });
 
-        // Nutrición, Bodega y Compra rápida
+        // Nutrición por gramos/porción + tiempos de comida
+        this.selectAlimento.addEventListener('change', () => this.actualizarPreviewComida());
+        this.inputCantidad.addEventListener('input', () => this.actualizarPreviewComida());
+        this.selectModoCantidad.addEventListener('change', () => {
+            this.inputCantidad.value = this.selectModoCantidad.value === 'gramos' ? 100 : 1;
+            this.actualizarPreviewComida();
+        });
+
         this.btnSumarComida.addEventListener('click', () => {
             const id = this.selectAlimento.value;
-            const cant = Number(this.inputCantidad.value) || 1;
-            this.nutricion.registrarComidaHoy(id, cant);
-            this.mascota.ganarRecompensa(10, 5);
-            this.inputCantidad.value = 1;
-            this.guardarYActualizar();
+            const cant = Number(this.inputCantidad.value) || 0;
+            const modo = this.selectModoCantidad.value;
+            const tiempo = this.selectTiempoComida.value;
+
+            if (cant > 0) {
+                this.nutricion.registrarComidaHoy(id, cant, modo, tiempo);
+                this.mascota.ganarRecompensa(10, 5);
+                this.inputCantidad.value = modo === 'gramos' ? 100 : 1;
+                this.guardarYActualizar();
+            }
         });
 
         this.btnToggleCompra.addEventListener('click', () => {
@@ -571,13 +597,14 @@ class AppController {
         this.formNuevoAlimento.addEventListener('submit', (e) => {
             e.preventDefault();
             const nombre = document.getElementById('food-nombre').value.trim();
-            const porcion = document.getElementById('food-porcion').value.trim();
+            const porcion = document.getElementById('food-porcion').value.trim() || '100g';
             const stock = Number(document.getElementById('food-stock').value) || 1;
             const kcal = document.getElementById('food-kcal').value;
             const prot = document.getElementById('food-prot').value;
 
             this.nutricion.agregarAlCatalogo(nombre, porcion, kcal, prot, stock);
             this.formNuevoAlimento.reset();
+            document.getElementById('food-porcion').value = '100g';
             document.getElementById('food-stock').value = 1;
             this.inputBarcodeManual.value = '';
             this.scannerStatus.textContent = `✓ Guardado (${stock} unid.) en tu bodega.`;
@@ -871,37 +898,78 @@ class AppController {
         this.txtProteina.textContent = `${resumen.proteinaConsumida} / ${this.nutricion.metaProteina} g`;
         this.barraProteina.style.width = `${resumen.porcentajeProteina}%`;
 
+        if (this.resumenComidasPill) {
+            this.resumenComidasPill.textContent = `${resumen.caloriasConsumidas} kcal · ${resumen.proteinaConsumida}g P`;
+        }
+
+        const valorPrevio = this.selectAlimento.value;
         const opcionesCatalogo = this.nutricion.catalogo.map(a => {
             const stock = this.nutricion.obtenerStock(a.id);
-            return `<option value="${a.id}">${a.nombre} (${a.porcionTexto} • Stock: ${stock})</option>`;
+            return `<option value="${a.id}">${a.nombre} (${a.calorias} kcal / ${a.porcionTexto} · Stock: ${stock})</option>`;
         }).join('');
 
         this.selectAlimento.innerHTML = opcionesCatalogo;
+        if (valorPrevio && this.nutricion.catalogo.some(a => a.id === valorPrevio)) {
+            this.selectAlimento.value = valorPrevio;
+        }
         if (this.selectCompraAlimento) {
             this.selectCompraAlimento.innerHTML = opcionesCatalogo;
         }
+        this.actualizarPreviewComida();
 
-        if (resumen.comidas.length === 0) {
-            this.listaComidasHoy.innerHTML = `<li><span style="color: var(--muted)">Aún no registras comidas hoy.</span></li>`;
-        } else {
-            this.listaComidasHoy.innerHTML = resumen.comidas.map(c => `
-                <li>
-                    <div>
-                        <strong>${c.nombre}</strong> <small style="color: var(--muted)">(${c.porcion})</small><br>
-                        <small>${c.calorias} kcal • ${c.proteina}g proteína</small>
+        // Renderizar comidas agrupadas por Desayuno, Almuerzo, Once y Snacks
+        this.contenedorTiemposComida.innerHTML = TIEMPOS_COMIDA.map(t => {
+            const itemsTiempo = resumen.comidas.filter(c => (c.tiempo || 'almuerzo') === t.id);
+            const subtotalKcal = itemsTiempo.reduce((acc, c) => acc + c.calorias, 0);
+            const subtotalProt = Number(itemsTiempo.reduce((acc, c) => acc + c.proteina, 0).toFixed(1));
+
+            const listaHTML = itemsTiempo.length === 0
+                ? `<li class="muted-text" style="font-size: 0.78rem; padding: 2px 4px;">Sin registros en ${t.nombre.toLowerCase()}</li>`
+                : itemsTiempo.map(c => `
+                    <li class="comida-registrada-row">
+                        <div>
+                            <strong style="font-size: 0.84rem;">${this.escaparHTML(c.nombre)}</strong>
+                            <small class="muted-text" style="display: block; font-size: 0.74rem;">
+                                ${this.escaparHTML(c.porcion)} · ${c.calorias} kcal · ${c.proteina}g P
+                            </small>
+                        </div>
+                        <div class="comida-row-acciones">
+                            <select class="select-mover-tiempo" data-reg-id="${c.registroId}" title="Mover a otra comida">
+                                ${TIEMPOS_COMIDA.map(opt =>
+                                    `<option value="${opt.id}" ${opt.id === t.id ? 'selected' : ''}>${opt.icono} ${opt.nombre}</option>`
+                                ).join('')}
+                            </select>
+                            <button type="button" class="btn-delete" data-id="${c.registroId}" title="Eliminar y devolver a bodega">✕</button>
+                        </div>
+                    </li>
+                `).join('');
+
+            return `
+                <div class="tiempo-comida-grupo">
+                    <div class="tiempo-grupo-header">
+                        <span class="tiempo-grupo-titulo">${t.icono} ${t.nombre}</span>
+                        <span class="tiempo-grupo-kcal">${subtotalKcal} kcal · ${subtotalProt}g P</span>
                     </div>
-                    <button class="btn-delete" data-id="${c.registroId}" title="Eliminar y devolver a bodega">✕</button>
-                </li>
-            `).join('');
+                    <ul class="lista-tiempo-items">${listaHTML}</ul>
+                </div>
+            `;
+        }).join('');
 
-            this.listaComidasHoy.querySelectorAll('.btn-delete').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    this.nutricion.eliminarComidaHoy(btn.dataset.id);
-                    this.guardarYActualizar();
-                });
+        this.contenedorTiemposComida.querySelectorAll('.select-mover-tiempo').forEach(sel => {
+            sel.addEventListener('change', () => {
+                this.nutricion.moverComidaTiempo(sel.dataset.regId, sel.value);
+                this.guardarYActualizar();
             });
-        }
+        });
 
+        this.contenedorTiemposComida.querySelectorAll('.btn-delete').forEach(btn => {
+            btn.addEventListener('click', () => {
+                this.nutricion.eliminarComidaHoy(btn.dataset.id);
+                this.guardarYActualizar();
+            });
+        });
+
+        // Bodega
         const totalUnidades = this.nutricion.catalogo.reduce((sum, a) => sum + this.nutricion.obtenerStock(a.id), 0);
         this.badgeDespensaCount.textContent = `${totalUnidades} unid. en stock`;
 
@@ -910,8 +978,8 @@ class AppController {
             return `
                 <li class="bodega-item ${stock === 0 ? 'agotado' : ''}">
                     <div class="bodega-info">
-                        <strong>${item.nombre}</strong>
-                        <small>${item.porcionTexto} · ${item.calorias} kcal · ${item.proteina}g P</small>
+                        <strong>${this.escaparHTML(item.nombre)}</strong>
+                        <small>${this.escaparHTML(item.porcionTexto)} · ${item.calorias} kcal · ${item.proteina}g P</small>
                     </div>
                     <div class="bodega-controls">
                         <button type="button" class="btn-stock minus" data-id="${item.id}" data-delta="-1" title="Usar 1">−</button>
@@ -948,12 +1016,12 @@ class AppController {
                     <div class="plan-comida-info">
                         <div class="plan-plate-badge">🍱</div>
                         <div class="plan-comida-texto">
-                            <strong>${menu.titulo}</strong>
+                            <strong>${this.escaparHTML(menu.titulo)}</strong>
                             <small>${menu.kcal} kcal · ${menu.proteina}g prot</small>
                             <span class="plan-tag-mini">${menu.etiqueta}</span>
                         </div>
                     </div>
-                    <button class="btn-add-plan" data-menu-idx="${idx}">+ Comer</button>
+                    <button type="button" class="btn-add-plan" data-menu-idx="${idx}">+ Comer</button>
                 </li>
             `).join('');
 
@@ -961,7 +1029,8 @@ class AppController {
                 btn.addEventListener('click', () => {
                     const menuElegido = menus[Number(btn.dataset.menuIdx)];
                     if (menuElegido) {
-                        this.nutricion.registrarMenuCompletoHoy(menuElegido.items);
+                        const tiempoActual = this.selectTiempoComida ? this.selectTiempoComida.value : 'almuerzo';
+                        this.nutricion.registrarMenuCompletoHoy(menuElegido.items, tiempoActual);
                         this.mascota.ganarRecompensa(15, 8);
                         this.guardarYActualizar();
                     }
@@ -985,7 +1054,7 @@ class AppController {
         }
 
         this.gridSemana.innerHTML = progreso.semana.map(dia => `
-            <button class="dia-btn ${dia.esHoy ? 'hoy' : ''} ${dia.entrenado ? 'entrenado' : ''}" data-fecha="${dia.fechaISO}">
+            <button type="button" class="dia-btn ${dia.esHoy ? 'hoy' : ''} ${dia.entrenado ? 'entrenado' : ''}" data-fecha="${dia.fechaISO}">
                 <span>${dia.nombre}</span>
                 <strong>${dia.numeroDia}</strong>
                 <span>${dia.entrenado ? '✓' : '·'}</span>
@@ -1083,7 +1152,7 @@ class AppController {
                         </div>
                         <button type="button" class="btn-delete" data-prog-id="${reg.id}" title="Eliminar registro">✕</button>
                     </div>
-                    ${reg.nota ? `<p style="font-size: 0.82rem;">${reg.nota}</p>` : ''}
+                    ${reg.nota ? `<p style="font-size: 0.82rem;">${this.escaparHTML(reg.nota)}</p>` : ''}
                     ${reg.foto ? `<img src="${reg.foto}" alt="Foto progreso" class="evolucion-foto">` : ''}
                 </div>
             `).join('');
@@ -1121,7 +1190,7 @@ class AppController {
             const seleccionado = fechaISO === this.fechaSeleccionadaHistorial;
 
             stripHTML += `
-                <button class="hist-day-btn ${seleccionado ? 'seleccionado' : ''}" data-fecha="${fechaISO}">
+                <button type="button" class="hist-day-btn ${seleccionado ? 'seleccionado' : ''}" data-fecha="${fechaISO}">
                     <span class="hist-day-letter">${letras[i]}</span>
                     <span class="hist-day-circle ${tieneAlgo ? 'con-datos' : ''}">${d.getDate()}</span>
                     <div class="hist-dots">
@@ -1180,7 +1249,7 @@ class AppController {
             this.histListaComidas.innerHTML = resumenNut.comidas.map(c => `
                 <li>
                     <div>
-                        <strong>${c.nombre}</strong> <small class="muted-text">(${c.porcion})</small>
+                        <strong>${this.escaparHTML(c.nombre)}</strong> <small class="muted-text">(${this.escaparHTML(c.porcion)})</small>
                     </div>
                     <strong>${c.calorias} kcal · ${c.proteina}g P</strong>
                 </li>

@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mi Espacio Salud</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Mi Salud">
+    <link rel="apple-touch-icon" href="icon-512.png">
     <link rel="stylesheet" href="css/styles.css">
+    <!-- Librería de escáner compatible con iPhone Safari -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 </head>
-<link rel="manifest" href="manifest.json">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Mi Salud">
-<link rel="apple-touch-icon" href="icon-512.png">
 <body>
     <div class="app-shell">
         <!-- CABECERA ESCENARIO ESTILO BITEPAL CON PANEL EXPANDIBLE -->
@@ -168,7 +170,7 @@
                             </div>
                         </div>
 
-                        <button id="btn-toggle-ayuno" class="btn-primary">Iniciar ayuno</button>
+                        <button type="button" id="btn-toggle-ayuno" class="btn-primary">Iniciar ayuno</button>
                     </section>
 
                     <!-- WIDGET B: RESUMEN NUTRICIÓN -->
@@ -176,7 +178,7 @@
                         <div class="card-header">
                             <h2>Calorías consumidas</h2>
                             <div class="card-header-actions">
-                                <button id="btn-quick-add-food" class="btn-circle-plus" title="Agregar comida">+</button>
+                                <button type="button" id="btn-quick-add-food" class="btn-circle-plus" title="Agregar comida">+</button>
                                 <div class="widget-move-controls oculto">
                                     <button type="button" class="btn-move" data-dir="-1" title="Subir">↑</button>
                                     <button type="button" class="btn-move" data-dir="1" title="Bajar">↓</button>
@@ -224,39 +226,61 @@
                         </div>
                         <div class="home-entreno-row">
                             <p id="home-entreno-estado" class="muted-text">¿Entrenaste hoy?</p>
-                            <button id="btn-home-toggle-entreno" class="btn-secondary btn-sm">Marcar hoy ✓</button>
+                            <button type="button" id="btn-home-toggle-entreno" class="btn-secondary btn-sm">Marcar hoy ✓</button>
                         </div>
                     </section>
                 </div>
             </div>
 
-            <!-- VISTA 2: COMIDAS + BODEGA DE INVENTARIO + ESCÁNER -->
+            <!-- VISTA 2: COMIDAS POR GRAMOS + CATEGORÍAS + ESCÁNER IPHONE -->
             <div id="vista-comidas" class="vista oculto">
+                <!-- 1. REGISTRAR COMIDA POR GRAMOS O PORCIÓN -->
                 <section class="card">
                     <div class="card-header">
                         <h2>Registrar comida</h2>
-                    </div>
-                    <div class="form-row">
-                        <select id="select-alimento" class="flex-2"></select>
-                        <input type="number" id="input-cantidad" value="1" min="0.25" step="0.25" class="flex-1" title="Porciones">
-                        <button id="btn-sumar-comida" class="btn-primary btn-sm">+</button>
+                        <span id="preview-calculo-comida" class="pill-tag peach">0 kcal · 0g P</span>
                     </div>
 
-                    <h3 class="subtitulo">Comidas de hoy</h3>
-                    <ul id="lista-comidas-hoy" class="lista-items"></ul>
+                    <div class="form-stack">
+                        <select id="select-alimento" class="flex-2"></select>
+
+                        <div class="form-row">
+                            <input type="number" id="input-cantidad" value="100" min="1" step="any" class="flex-1" title="Cantidad">
+                            <select id="select-modo-cantidad" class="flex-1">
+                                <option value="gramos" selected>Gramos (g)</option>
+                                <option value="porcion">Porciones</option>
+                            </select>
+                            <select id="select-tiempo-comida" class="flex-2">
+                                <option value="desayuno">🌅 Desayuno</option>
+                                <option value="almuerzo" selected>☀️ Almuerzo</option>
+                                <option value="once">🍵 Once</option>
+                                <option value="snacks">🍎 Snacks</option>
+                            </select>
+                        </div>
+
+                        <button type="button" id="btn-sumar-comida" class="btn-primary">Agregar comida</button>
+                    </div>
                 </section>
 
+                <!-- 2. COMIDAS DE HOY DIVIDIDAS POR DESAYUNO, ALMUERZO, ONCE Y SNACKS -->
+                <section class="card">
+                    <div class="card-header">
+                        <h2>🍽️ Comidas de hoy</h2>
+                        <span id="resumen-comidas-pill" class="pill-tag">0 kcal</span>
+                    </div>
+                    <div id="contenedor-tiempos-comida" class="tiempos-comida-stack"></div>
+                </section>
+
+                <!-- 3. MENÚS SUGERIDOS CON TU STOCK -->
                 <section class="card">
                     <div class="card-header">
                         <h2>🍳 Menús con tu stock</h2>
                         <span id="badge-despensa-count" class="pill-tag peach">0 disponibles</span>
                     </div>
-                    <p class="muted-text" style="margin-bottom: 12px;">
-                        Armados solo con productos que tienen unidades en tu bodega. Al elegir uno se descuenta solo:
-                    </p>
                     <ul id="lista-plan-sugerido" class="lista-plan-bitepal"></ul>
                 </section>
 
+                <!-- 4. MI BODEGA -->
                 <section class="card">
                     <div class="card-header">
                         <h2>📦 Mi Bodega (Inventario)</h2>
@@ -277,6 +301,7 @@
                     <ul id="lista-bodega" class="lista-bodega"></ul>
                 </section>
 
+                <!-- 5. ESCÁNER COMPATIBLE CON IPHONE + NUEVO PRODUCTO -->
                 <section class="card card-peach">
                     <div class="card-header">
                         <h2>📷 Escanear o Agregar a Bodega</h2>
@@ -288,8 +313,7 @@
                         </button>
 
                         <div id="scanner-camera-area" class="camera-area oculto">
-                            <video id="scanner-video" autoplay playsinline></video>
-                            <div class="scanner-guide-line"></div>
+                            <div id="html5-qr-reader" style="width: 100%;"></div>
                             <button type="button" id="btn-cerrar-escaner" class="btn-secondary btn-sm">Cerrar cámara</button>
                         </div>
 
@@ -303,11 +327,11 @@
                     <form id="form-nuevo-alimento" class="form-stack" style="margin-top: 12px;">
                         <input type="text" id="food-nombre" placeholder="Nombre del producto (Ej: Atún Lomitos)" required>
                         <div class="form-row">
-                            <input type="text" id="food-porcion" placeholder="Porción (Ej: 1 lata, 100g)" required class="flex-2">
+                            <input type="text" id="food-porcion" placeholder="Porción base (Ej: 100g)" value="100g" required class="flex-2">
                             <input type="number" id="food-stock" placeholder="Cant." value="1" min="0" step="1" required class="flex-1" title="Cantidad comprada">
                         </div>
                         <div class="form-row">
-                            <input type="number" id="food-kcal" placeholder="Calorías" min="0" required class="flex-1">
+                            <input type="number" id="food-kcal" placeholder="Calorías por porción" min="0" required class="flex-1">
                             <input type="number" id="food-prot" placeholder="Proteína (g)" min="0" step="0.1" required class="flex-1">
                         </div>
                         <button type="submit" class="btn-secondary">Guardar en mi bodega</button>
@@ -328,7 +352,7 @@
                 <section class="card">
                     <div class="card-header">
                         <h2>Mi Rutina</h2>
-                        <button id="btn-reset-rutina" class="btn-link">Reiniciar</button>
+                        <button type="button" id="btn-reset-rutina" class="btn-link">Reiniciar</button>
                     </div>
 
                     <ul id="lista-ejercicios" class="lista-items"></ul>
@@ -493,9 +517,9 @@
             <div id="vista-historial" class="vista oculto">
                 <section class="card">
                     <div class="card-header">
-                        <button id="btn-semana-prev" class="btn-circle-nav">‹</button>
+                        <button type="button" id="btn-semana-prev" class="btn-circle-nav">‹</button>
                         <h2 id="historial-mes-titulo">diciembre de 2026</h2>
-                        <button id="btn-semana-next" class="btn-circle-nav">›</button>
+                        <button type="button" id="btn-semana-next" class="btn-circle-nav">›</button>
                     </div>
 
                     <div id="historial-strip" class="historial-strip"></div>
@@ -528,7 +552,7 @@
                 <section class="card">
                     <div class="card-header">
                         <h2>🏋️ Entrenamiento</h2>
-                        <button id="btn-hist-toggle-entreno" class="btn-secondary btn-sm">Marcar día</button>
+                        <button type="button" id="btn-hist-toggle-entreno" class="btn-secondary btn-sm">Marcar día</button>
                     </div>
                     <p id="hist-entreno-texto" class="muted-text">Día de descanso</p>
                 </section>
@@ -537,11 +561,11 @@
 
         <!-- BARRA INFERIOR FLOTANTE (5 PESTAÑAS LIMPIAS) -->
         <nav class="bottom-nav">
-            <button class="nav-btn active" data-target="vista-inicio">Hoy</button>
-            <button class="nav-btn" data-target="vista-comidas">Comidas</button>
-            <button class="nav-btn" data-target="vista-rutina">Rutina</button>
-            <button class="nav-btn" data-target="vista-progreso">Progreso</button>
-            <button class="nav-btn" data-target="vista-historial">Historial</button>
+            <button type="button" class="nav-btn active" data-target="vista-inicio">Hoy</button>
+            <button type="button" class="nav-btn" data-target="vista-comidas">Comidas</button>
+            <button type="button" class="nav-btn" data-target="vista-rutina">Rutina</button>
+            <button type="button" class="nav-btn" data-target="vista-progreso">Progreso</button>
+            <button type="button" class="nav-btn" data-target="vista-historial">Historial</button>
         </nav>
     </div>
 

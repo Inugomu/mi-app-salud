@@ -1,150 +1,188 @@
 export class Ayuno {
-    constructor(metaHoras = 16, inicioTimestamp = null, activo = false, historial = []) {
-        this.metaHoras = Number(metaHoras);
-        this.inicioTimestamp = inicioTimestamp;
-        this.activo = activo;
-        this.historial = Array.isArray(historial) ? historial : [];
+    constructor(data = {}) {
+        this.activo = Boolean(data.activo);
+        this.metaHoras = Number(data.metaHoras) || 16;
+        this.inicioTimestamp = data.inicioTimestamp ? Number(data.inicioTimestamp) : null;
+        if (this.inicioTimestamp && isNaN(this.inicioTimestamp)) {
+            this.inicioTimestamp = null;
+            this.activo = false;
+        }
+        this.horaInicioPreferida = data.horaInicioPreferida || this.obtenerHoraActual24();
+        this.historial = Array.isArray(data.historial) ? data.historial : [];
     }
 
-    obtenerFechaISO(timestamp = Date.now()) {
-        const d = new Date(timestamp);
-        const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        return `${y}-${m}-${day}`;
+    obtenerHoraActual24() {
+        const ahora = new Date();
+        const hh = String(ahora.getHours()).padStart(2, '0');
+        const mm = String(ahora.getMinutes()).padStart(2, '0');
+        return `${hh}:${mm}`;
     }
 
-    formatearHora12(timestamp) {
-        return new Date(timestamp).toLocaleTimeString('en-US', {
+    parsearHora24ATimestamp(hora24) {
+        if (!hora24 || !hora24.includes(':')) return Date.now();
+        const [hh, mm] = hora24.split(':').map(Number);
+        const ahora = new Date();
+        const candidato = new Date(
+            ahora.getFullYear(),
+            ahora.getMonth(),
+            ahora.getDate(),
+            hh || 0,
+            mm || 0,
+            0,
+            0
+        );
+        // Si la hora elegida es más de 10 minutos en el futuro, asumimos que empezó ayer
+        if (candidato.getTime() - ahora.getTime() > 10 * 60 * 1000) {
+            candidato.setDate(candidato.getDate() - 1);
+        }
+        return candidato.getTime();
+    }
+
+    iniciar(horaInput24 = null) {
+        if (horaInput24) {
+            this.horaInicioPreferida = horaInput24;
+            this.inicioTimestamp = this.parsearHora24ATimestamp(horaInput24);
+        } else {
+            this.horaInicioPreferida = this.obtenerHoraActual24();
+            this.inicioTimestamp = Date.now();
+        }
+        this.activo = true;
+    }
+
+    terminar() {
+        if (!this.activo || !this.inicioTimestamp) {
+            this.activo = false;
+            return;
+        }
+        const ahora = Date.now();
+        const diffMs = Math.max(0, ahora - this.inicioTimestamp);
+        const horasReales = Number((diffMs / (1000 * 60 * 60)).toFixed(2));
+        const inicioDate = new Date(this.inicioTimestamp);
+
+        const y = inicioDate.getFullYear();
+        const m = String(inicioDate.getMonth() + 1).padStart(2, '0');
+        const d = String(inicioDate.getDate()).padStart(2, '0');
+
+        const hrs = Math.floor(diffMs / 3600000);
+        const mins = Math.floor((diffMs % 3600000) / 60000);
+
+        this.historial.unshift({
+            id: 'ayuno_' + ahora,
+            fechaISO: `${y}-${m}-${d}`,
+            protocolo: `${this.metaHoras}:${24 - this.metaHoras}`,
+            inicioTexto: inicioDate.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }),
+            duracionTexto: `${hrs}h ${mins}m`,
+            horasReales,
+            completado: horasReales >= this.metaHoras
+        });
+
+        this.activo = false;
+        this.inicioTimestamp = null;
+    }
+
+    cambiarMetaHoras(nuevaMeta) {
+        this.metaHoras = Number(nuevaMeta) || 16;
+    }
+
+    establecerHoraInicio(hora24) {
+        if (!hora24) return;
+        this.horaInicioPreferida = hora24;
+        if (this.activo) {
+            this.inicioTimestamp = this.parsearHora24ATimestamp(hora24);
+        }
+    }
+
+    establecerHoraFin(horaFin24) {
+        if (!horaFin24 || !horaFin24.includes(':')) return;
+        const [hhFin, mmFin] = horaFin24.split(':').map(Number);
+        const finDate = new Date();
+        finDate.setHours(hhFin || 0, mmFin || 0, 0, 0);
+        const inicioDate = new Date(finDate.getTime() - this.metaHoras * 3600000);
+        const hhIni = String(inicioDate.getHours()).padStart(2, '0');
+        const mmIni = String(inicioDate.getMinutes()).padStart(2, '0');
+        this.establecerHoraInicio(`${hhIni}:${mmIni}`);
+    }
+
+    formatearAMPM(dateObj) {
+        return dateObj.toLocaleTimeString('en-US', {
             hour: '2-digit',
             minute: '2-digit',
             hour12: true
         });
     }
 
-    formatearInput24(timestamp) {
-        const d = new Date(timestamp);
-        const hh = String(d.getHours()).padStart(2, '0');
-        const mm = String(d.getMinutes()).padStart(2, '0');
-        return `${hh}:${mm}`;
-    }
-
-    formatearDuracion(ms) {
-        const totalSegundos = Math.max(0, Math.floor(ms / 1000));
-        const horas = Math.floor(totalSegundos / 3600);
-        const minutos = Math.floor((totalSegundos % 3600) / 60);
-        const segundos = totalSegundos % 60;
-        return `${String(horas).padStart(2, '0')}:${String(minutos).padStart(2, '0')}:${String(segundos).padStart(2, '0')}`;
-    }
-
-    iniciar(horaInicioStr = null) {
-        if (horaInicioStr) {
-            this.establecerHoraInicio(horaInicioStr, false);
-        } else if (!this.inicioTimestamp) {
-            this.inicioTimestamp = Date.now();
-        }
-        this.activo = true;
-    }
-
-    establecerHoraInicio(horaStr24, mantenerActivo = true) {
-        if (!horaStr24) return;
-        const [hh, mm] = horaStr24.split(':').map(Number);
-        const ahora = new Date();
-        const candidato = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate(), hh, mm, 0);
-
-        // Si la hora elegida es mayor a la hora actual y está activo, asumimos que empezó ayer
-        if (mantenerActivo && this.activo && candidato.getTime() > Date.now()) {
-            candidato.setDate(candidato.getDate() - 1);
-        }
-        this.inicioTimestamp = candidato.getTime();
-    }
-
-    establecerHoraFin(horaStr24) {
-        if (!horaStr24) return;
-        const baseInicio = this.inicioTimestamp || Date.now();
-        const [hh, mm] = horaStr24.split(':').map(Number);
-        const dInicio = new Date(baseInicio);
-        const fin = new Date(dInicio.getFullYear(), dInicio.getMonth(), dInicio.getDate(), hh, mm, 0);
-
-        if (fin.getTime() <= baseInicio) {
-            fin.setDate(fin.getDate() + 1);
-        }
-        const nuevasHoras = (fin.getTime() - baseInicio) / 3600000;
-        if (nuevasHoras >= 1 && nuevasHoras <= 72) {
-            this.metaHoras = Number(nuevasHoras.toFixed(1));
-        }
-    }
-
-    cambiarMetaHoras(nuevasHoras) {
-        this.metaHoras = Number(nuevasHoras) || 16;
-    }
-
-    terminar() {
-        if (!this.activo || !this.inicioTimestamp) {
-            this.activo = false;
-            return null;
-        }
-
-        const finTimestamp = Date.now();
-        const duracionMs = Math.max(0, finTimestamp - this.inicioTimestamp);
-        const metaMs = this.metaHoras * 3600 * 1000;
-
-        const registro = {
-            id: crypto.randomUUID(),
-            fechaISO: this.obtenerFechaISO(this.inicioTimestamp),
-            protocolo: `${this.metaHoras}h`,
-            inicioTimestamp: this.inicioTimestamp,
-            finTimestamp,
-            inicioTexto: this.formatearHora12(this.inicioTimestamp),
-            duracionTexto: this.formatearDuracion(duracionMs),
-            completado: duracionMs >= metaMs * 0.9
-        };
-
-        this.historial.unshift(registro);
-        this.activo = false;
-        this.inicioTimestamp = null;
-        return registro;
+    obtenerEtapaMetabolica(horasTranscurridas) {
+        if (horasTranscurridas < 4) return 'Digestión y glucosa estable';
+        if (horasTranscurridas < 12) return 'Bajando insulina · Quema inicial';
+        if (horasTranscurridas < 16) return 'Cetosis ligera · Quema de grasa 🔥';
+        return 'Autofagia y renovación celular ✨';
     }
 
     obtenerProgreso() {
-        const ahora = Date.now();
-        const inicio = this.inicioTimestamp || ahora;
-        const metaMs = this.metaHoras * 3600 * 1000;
-        const fin = inicio + metaMs;
+        const metaMs = this.metaHoras * 3600000;
+        let baseInicioMs;
 
-        const transcurridoMs = this.activo ? Math.max(0, ahora - inicio) : 0;
-        const porcentaje = this.activo
-            ? Math.min(100, Math.round((transcurridoMs / metaMs) * 100))
-            : 0;
-
-        const horasTranscurridas = transcurridoMs / 3600000;
-        let etapa = `Plan: ${this.metaHoras}h de ayuno`;
-        if (this.activo) {
-            if (horasTranscurridas < 4) etapa = "Fase 1 · Digestión";
-            else if (horasTranscurridas < 12) etapa = "Fase 2 · Bajando insulina";
-            else if (horasTranscurridas < 16) etapa = "Fase 3 · Quema de grasa";
-            else etapa = "Fase 4 · Autofagia 🔥";
+        if (this.activo && this.inicioTimestamp) {
+            baseInicioMs = this.inicioTimestamp;
+        } else {
+            const [hh, mm] = (this.horaInicioPreferida || '20:00').split(':').map(Number);
+            const d = new Date();
+            d.setHours(hh || 20, mm || 0, 0, 0);
+            baseInicioMs = d.getTime();
         }
 
-        // Las 5 marcas alrededor del anillo (inicio, 25%, 50%, 75%, fin)
-        const horasMarcas = [0, 0.25, 0.5, 0.75, 1].map(factor =>
-            this.formatearHora12(inicio + metaMs * factor)
+        const finMs = baseInicioMs + metaMs;
+        const inicioDate = new Date(baseInicioMs);
+        const finDate = new Date(finMs);
+
+        const inicioInput24 = `${String(inicioDate.getHours()).padStart(2, '0')}:${String(inicioDate.getMinutes()).padStart(2, '0')}`;
+        const finInput24 = `${String(finDate.getHours()).padStart(2, '0')}:${String(finDate.getMinutes()).padStart(2, '0')}`;
+        const esMananaFin = finDate.getDate() !== inicioDate.getDate();
+
+        const horasMarcas = [0, 0.25, 0.5, 0.75, 1].map(frac =>
+            this.formatearAMPM(new Date(baseInicioMs + metaMs * frac))
         );
 
-        const dInicio = new Date(inicio);
-        const dFin = new Date(fin);
-        const esMananaFin = dFin.getDate() !== dInicio.getDate();
+        if (!this.activo || !this.inicioTimestamp) {
+            return {
+                activo: false,
+                porcentaje: 0,
+                textoPrincipal: 'Listo',
+                textoSubtitulo: 'Toca iniciar para comenzar',
+                etapa: `Plan: ${this.metaHoras}h de ayuno`,
+                inicioInput24,
+                finInput24,
+                esMananaFin,
+                horasMarcas
+            };
+        }
+
+        const ahora = Date.now();
+        const transcurridoMs = Math.max(0, ahora - this.inicioTimestamp);
+        const horasDecimales = transcurridoMs / 3600000;
+        const porcentaje = Math.min(100, Math.round((transcurridoMs / metaMs) * 100));
+
+        const hrs = Math.floor(transcurridoMs / 3600000);
+        const mins = Math.floor((transcurridoMs % 3600000) / 60000);
+        const segs = Math.floor((transcurridoMs % 60000) / 1000);
+
+        const textoPrincipal = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(segs).padStart(2, '0')}`;
+        const restanteMs = Math.max(0, metaMs - transcurridoMs);
+        const remHrs = Math.floor(restanteMs / 3600000);
+        const remMins = Math.floor((restanteMs % 3600000) / 60000);
+
+        const textoSubtitulo = restanteMs > 0
+            ? `${porcentaje}% · Faltan ${remHrs}h ${remMins}m`
+            : `¡Meta de ${this.metaHoras}h cumplida! (${porcentaje}%)`;
 
         return {
-            activo: this.activo,
+            activo: true,
             porcentaje,
-            etapa,
-            textoPrincipal: this.activo ? this.formatearDuracion(transcurridoMs) : "Listo",
-            textoSubtitulo: this.activo
-                ? `${porcentaje}% de ${this.metaHoras}h`
-                : "Toca iniciar para comenzar",
-            inicioInput24: this.formatearInput24(inicio),
-            finInput24: this.formatearInput24(fin),
+            textoPrincipal,
+            textoSubtitulo,
+            etapa: this.obtenerEtapaMetabolica(horasDecimales),
+            inicioInput24,
+            finInput24,
             esMananaFin,
             horasMarcas
         };
@@ -152,29 +190,27 @@ export class Ayuno {
 
     obtenerAyunosPorFecha(fechaISO) {
         const lista = this.historial
-            .filter(item => item.fechaISO === fechaISO)
-            .map(item => ({ ...item, enCurso: false }));
+            .filter(a => a.fechaISO === fechaISO)
+            .map(a => ({ ...a, enCurso: false }));
 
-        if (this.activo && this.inicioTimestamp && this.obtenerFechaISO(this.inicioTimestamp) === fechaISO) {
-            const duracionMs = Math.max(0, Date.now() - this.inicioTimestamp);
-            lista.unshift({
-                protocolo: `${this.metaHoras}h`,
-                inicioTexto: this.formatearHora12(this.inicioTimestamp),
-                duracionTexto: this.formatearDuracion(duracionMs),
-                completado: false,
-                enCurso: true
-            });
+        if (this.activo && this.inicioTimestamp) {
+            const d = new Date(this.inicioTimestamp);
+            const hoyISO = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            if (hoyISO === fechaISO) {
+                const prog = this.obtenerProgreso();
+                lista.unshift({
+                    protocolo: `${this.metaHoras}:${24 - this.metaHoras}`,
+                    inicioTexto: d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }),
+                    duracionTexto: prog.textoPrincipal,
+                    completado: prog.porcentaje >= 100,
+                    enCurso: true
+                });
+            }
         }
         return lista;
     }
 
     static desdeJSON(data) {
-        if (!data) return new Ayuno();
-        return new Ayuno(
-            data.metaHoras || 16,
-            data.inicioTimestamp || null,
-            Boolean(data.activo),
-            Array.isArray(data.historial) ? data.historial : []
-        );
+        return new Ayuno(data || {});
     }
 }
