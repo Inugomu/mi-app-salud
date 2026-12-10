@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Espacio Salud</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mi Salud">
+<link rel="apple-touch-icon" href="icon-512.png">
+<body>
+    <div class="app-shell">
+        <!-- CABECERA ESCENARIO ESTILO BITEPAL CON PANEL EXPANDIBLE -->
+        <header class="hero-stage">
+            <div class="stage-bg-hills"></div>
+
+            <div class="stage-top-row">
+                <div class="pet-identity-box">
+                    <h1 id="hero-pet-nombre" class="hero-pet-name">Ponme nombre 🐾</h1>
+                    <div id="hero-hearts" class="hearts-row" title="Energía de tu compañero">
+                        <span>❤️</span><span>❤️</span><span>❤️</span><span>❤️</span>
+                    </div>
+                </div>
+
+                <div class="stage-top-actions">
+                    <span id="monedas-badge" class="stage-pill">🐟 40</span>
+                    <button id="btn-ordenar-widgets" class="stage-icon-btn" title="Ordenar widgets de inicio">⇅</button>
+                </div>
+            </div>
+
+            <div class="mascota-centerpiece">
+                <div id="mascota-hero-container" class="mascota-hero-box" title="Tócame para darme cariño"></div>
+                <div id="mascota-mensaje" class="mascota-burbuja">
+                    ¡Listo para empezar el día!
+                </div>
+            </div>
+
+            <div class="stage-quick-bar">
+                <div class="stage-today-tag">
+                    <span class="mini-cal-icon">📅</span>
+                    <strong id="hero-fecha-corta">Hoy</strong>
+                </div>
+
+                <div class="stage-xp-mini">
+                    <span id="mascota-nivel-texto">Nv. 1</span>
+                    <div class="mascota-xp-track">
+                        <div id="mascota-xp-fill" class="mascota-xp-fill"></div>
+                    </div>
+                </div>
+
+                <div class="stage-right-pills">
+                    <span id="racha-badge" class="stage-pill peach">🔥 0</span>
+                    <button id="btn-toggle-pet-drawer" class="stage-shop-btn" title="Abrir vestidor y tienda">🏪</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="app-content">
+            <!-- CAJÓN EXPANDIBLE DE MASCOTA, MISIONES Y TIENDA -->
+            <div id="pet-drawer" class="pet-drawer oculto">
+                <section class="card pet-closet-card">
+                    <div class="card-header">
+                        <h2 id="pet-drawer-titulo">🐱 Mi Compañero</h2>
+                        <button type="button" id="btn-cerrar-pet-drawer" class="btn-link">Cerrar ✕</button>
+                    </div>
+
+                    <div class="pet-custom-controls">
+                        <div class="form-row">
+                            <input type="text" id="input-nombre-mascota" placeholder="Ponme un nombre cute..." class="flex-2">
+                            <button id="btn-guardar-nombre-mascota" class="btn-primary btn-sm">OK</button>
+                        </div>
+                        <div class="pelaje-selector">
+                            <span class="muted-text" style="font-weight: 700;">Pelaje:</span>
+                            <button type="button" class="pelaje-btn active" data-pelaje="gris">🩶 Gris</button>
+                            <button type="button" class="pelaje-btn" data-pelaje="naranja">🧡 Naranjito</button>
+                        </div>
+                    </div>
+
+                    <h3 class="subtitulo">🎯 Misiones de Hoy (Gana 🐟)</h3>
+                    <ul id="lista-misiones-mascota" class="lista-items"></ul>
+
+                    <div class="card-header" style="margin-top: 16px;">
+                        <h3 class="subtitulo" style="margin: 0;">🎩 Tienda de Gorritos</h3>
+                        <span id="tienda-feedback" class="muted-text" style="font-weight: 700;">Toca para equipar</span>
+                    </div>
+                    <div id="grid-tienda-accesorios" class="tienda-grid"></div>
+                </section>
+            </div>
+
+            <!-- VISTA 1: HOY (WIDGETS FLOTANTES REORDENABLES) -->
+            <div id="vista-inicio" class="vista">
+                <div id="banner-modo-orden" class="order-banner oculto">
+                    <span>Usa las flechas <strong>↑ ↓</strong> para ordenar tus tarjetas</span>
+                    <button id="btn-listo-orden" class="btn-primary btn-sm">Listo</button>
+                </div>
+
+                <div id="widgets-container" class="widgets-stack">
+                    <!-- WIDGET A: AYUNO -->
+                    <section class="card floating-widget ayuno-pro-card" data-widget-id="ayuno">
+                        <div class="card-header">
+                            <div class="card-title-group">
+                                <h2>Ayuno</h2>
+                                <span id="estado-badge" class="pill-tag">Listo</span>
+                            </div>
+                            <div class="card-header-actions">
+                                <select id="meta-horas">
+                                    <option value="12">12:12</option>
+                                    <option value="14">14:10</option>
+                                    <option value="16" selected>16:8</option>
+                                    <option value="18">18:6</option>
+                                    <option value="20">20:4</option>
+                                </select>
+                                <div class="widget-move-controls oculto">
+                                    <button type="button" class="btn-move" data-dir="-1" title="Subir">↑</button>
+                                    <button type="button" class="btn-move" data-dir="1" title="Bajar">↓</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ring-wrapper">
+                            <span id="hora-inicio-ring" class="ring-time t-top-right">06:42 PM</span>
+                            <span id="hora-f1-ring" class="ring-time t-right">10:42 PM</span>
+                            <span id="hora-f2-ring" class="ring-time t-bottom">02:42 AM</span>
+                            <span id="hora-f3-ring" class="ring-time t-left">06:42 AM</span>
+                            <span id="hora-fin-ring" class="ring-time t-top-left">10:42 AM</span>
+
+                            <svg class="ayuno-ring-svg" viewBox="0 0 260 260">
+                                <path d="M 138 30 A 100 100 0 0 1 230 122" class="ring-segment seg-1" />
+                                <path d="M 230 138 A 100 100 0 0 1 138 230" class="ring-segment seg-2" />
+                                <path d="M 122 230 A 100 100 0 0 1 30 138" class="ring-segment seg-3" />
+                                <path d="M 30 122 A 100 100 0 0 1 122 30" class="ring-segment seg-4" />
+
+                                <circle id="ring-progress-circle" cx="130" cy="130" r="100"
+                                        fill="none" stroke="#14141A" stroke-width="18"
+                                        stroke-linecap="round"
+                                        stroke-dasharray="628.3" stroke-dashoffset="628.3"
+                                        transform="rotate(-90 130 130)" />
+
+                                <g transform="translate(187, 56)" stroke="#14141A" stroke-width="2" stroke-linecap="round">
+                                    <line x1="0" y1="0" x2="0" y2="12" />
+                                    <line x1="-3" y1="0" x2="-3" y2="5" />
+                                    <line x1="3" y1="0" x2="3" y2="5" />
+                                    <line x1="7" y1="0" x2="7" y2="12" />
+                                </g>
+                                <path d="M192 184L186 193H192L189 201L197 191H191L192 184Z" fill="#14141A" />
+                                <path d="M68 185C68 185 74 189 74 195C74 198.5 71 201 68 201C65 201 62 198.5 62 195C62 192 64 190 64 190C64 190 65 192 66.5 192C67.5 192 68 189 68 185Z" fill="#14141A" />
+                                <path d="M65 56H71M66.5 56V60L62 67H74L69.5 60V56" stroke="#14141A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                            </svg>
+
+                            <div class="ring-center">
+                                <span id="tiempo-transcurrido">Listo</span>
+                                <small id="texto-porcentaje">Toca iniciar para comenzar</small>
+                                <span id="etapa-badge" class="etapa-chip">Plan: 16h de ayuno</span>
+                            </div>
+                        </div>
+
+                        <div class="schedule-grid">
+                            <div class="schedule-box">
+                                <span class="schedule-label">EMPIEZA</span>
+                                <input type="time" id="input-hora-inicio" class="time-input">
+                            </div>
+                            <div class="schedule-box">
+                                <span class="schedule-label">TERMINA <em id="tag-dia-fin">(mañana)</em></span>
+                                <input type="time" id="input-hora-fin" class="time-input">
+                            </div>
+                        </div>
+
+                        <button id="btn-toggle-ayuno" class="btn-primary">Iniciar ayuno</button>
+                    </section>
+
+                    <!-- WIDGET B: RESUMEN NUTRICIÓN -->
+                    <section class="card floating-widget" data-widget-id="nutricion">
+                        <div class="card-header">
+                            <h2>Calorías consumidas</h2>
+                            <div class="card-header-actions">
+                                <button id="btn-quick-add-food" class="btn-circle-plus" title="Agregar comida">+</button>
+                                <div class="widget-move-controls oculto">
+                                    <button type="button" class="btn-move" data-dir="-1" title="Subir">↑</button>
+                                    <button type="button" class="btn-move" data-dir="1" title="Bajar">↓</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bitepal-big-number-row">
+                            <strong id="big-kcal-consumidas" class="big-stat-number">0</strong>
+                            <span id="kcal-restantes" class="pill-tag peach">1200 kcal libres</span>
+                        </div>
+
+                        <div class="macro-item">
+                            <div class="macro-label">
+                                <span>Presupuesto diario</span>
+                                <span id="txt-calorias">0 / 1200 kcal</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div id="barra-calorias" class="progress-fill"></div>
+                            </div>
+                        </div>
+
+                        <div class="macro-item">
+                            <div class="macro-label">
+                                <span>Proteína (meta)</span>
+                                <span id="txt-proteina">0 / 90 g</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div id="barra-proteina" class="progress-fill ink"></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- WIDGET C: ENTRENAMIENTO RÁPIDO -->
+                    <section class="card floating-widget" data-widget-id="entreno">
+                        <div class="card-header">
+                            <h2>Entrenamiento Semanal</h2>
+                            <div class="card-header-actions">
+                                <span id="home-badge-semana" class="pill-tag peach">0 / 4 días</span>
+                                <div class="widget-move-controls oculto">
+                                    <button type="button" class="btn-move" data-dir="-1" title="Subir">↑</button>
+                                    <button type="button" class="btn-move" data-dir="1" title="Bajar">↓</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="home-entreno-row">
+                            <p id="home-entreno-estado" class="muted-text">¿Entrenaste hoy?</p>
+                            <button id="btn-home-toggle-entreno" class="btn-secondary btn-sm">Marcar hoy ✓</button>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- VISTA 2: COMIDAS + BODEGA DE INVENTARIO + ESCÁNER -->
+            <div id="vista-comidas" class="vista oculto">
+                <section class="card">
+                    <div class="card-header">
+                        <h2>Registrar comida</h2>
+                    </div>
+                    <div class="form-row">
+                        <select id="select-alimento" class="flex-2"></select>
+                        <input type="number" id="input-cantidad" value="1" min="0.25" step="0.25" class="flex-1" title="Porciones">
+                        <button id="btn-sumar-comida" class="btn-primary btn-sm">+</button>
+                    </div>
+
+                    <h3 class="subtitulo">Comidas de hoy</h3>
+                    <ul id="lista-comidas-hoy" class="lista-items"></ul>
+                </section>
+
+                <section class="card">
+                    <div class="card-header">
+                        <h2>🍳 Menús con tu stock</h2>
+                        <span id="badge-despensa-count" class="pill-tag peach">0 disponibles</span>
+                    </div>
+                    <p class="muted-text" style="margin-bottom: 12px;">
+                        Armados solo con productos que tienen unidades en tu bodega. Al elegir uno se descuenta solo:
+                    </p>
+                    <ul id="lista-plan-sugerido" class="lista-plan-bitepal"></ul>
+                </section>
+
+                <section class="card">
+                    <div class="card-header">
+                        <h2>📦 Mi Bodega (Inventario)</h2>
+                        <button type="button" id="btn-toggle-compra" class="btn-link">+ Compra rápida</button>
+                    </div>
+
+                    <div id="panel-compra-rapida" class="compra-rapida-box oculto">
+                        <p class="muted-text" style="margin-bottom: 8px; font-weight: 700;">
+                            🛒 Reponer producto existente:
+                        </p>
+                        <div class="form-row">
+                            <select id="select-compra-alimento" class="flex-2"></select>
+                            <input type="number" id="input-compra-cantidad" value="1" min="1" step="1" class="flex-1" title="Unidades compradas">
+                            <button type="button" id="btn-sumar-compra" class="btn-primary btn-sm">+ Stock</button>
+                        </div>
+                    </div>
+
+                    <ul id="lista-bodega" class="lista-bodega"></ul>
+                </section>
+
+                <section class="card card-peach">
+                    <div class="card-header">
+                        <h2>📷 Escanear o Agregar a Bodega</h2>
+                    </div>
+
+                    <div class="scanner-box">
+                        <button type="button" id="btn-abrir-escaner" class="btn-primary">
+                            📷 Escanear código de barras con cámara
+                        </button>
+
+                        <div id="scanner-camera-area" class="camera-area oculto">
+                            <video id="scanner-video" autoplay playsinline></video>
+                            <div class="scanner-guide-line"></div>
+                            <button type="button" id="btn-cerrar-escaner" class="btn-secondary btn-sm">Cerrar cámara</button>
+                        </div>
+
+                        <div class="form-row" style="margin-top: 8px;">
+                            <input type="text" id="input-barcode-manual" placeholder="O escribe el código de barras..." class="flex-2">
+                            <button type="button" id="btn-buscar-barcode" class="btn-secondary btn-sm">Buscar</button>
+                        </div>
+                        <p id="scanner-status" class="muted-text" style="margin-top: 6px; font-weight: 700;"></p>
+                    </div>
+
+                    <form id="form-nuevo-alimento" class="form-stack" style="margin-top: 12px;">
+                        <input type="text" id="food-nombre" placeholder="Nombre del producto (Ej: Atún Lomitos)" required>
+                        <div class="form-row">
+                            <input type="text" id="food-porcion" placeholder="Porción (Ej: 1 lata, 100g)" required class="flex-2">
+                            <input type="number" id="food-stock" placeholder="Cant." value="1" min="0" step="1" required class="flex-1" title="Cantidad comprada">
+                        </div>
+                        <div class="form-row">
+                            <input type="number" id="food-kcal" placeholder="Calorías" min="0" required class="flex-1">
+                            <input type="number" id="food-prot" placeholder="Proteína (g)" min="0" step="0.1" required class="flex-1">
+                        </div>
+                        <button type="submit" class="btn-secondary">Guardar en mi bodega</button>
+                    </form>
+                </section>
+            </div>
+
+            <!-- VISTA 3: RUTINA CON DESCRIPCIÓN Y LINK DE YOUTUBE -->
+            <div id="vista-rutina" class="vista oculto">
+                <section class="card">
+                    <div class="card-header">
+                        <h2>Semana Activa</h2>
+                        <span id="badge-semana" class="pill-tag peach">0 / 4 días</span>
+                    </div>
+                    <div id="grid-semana" class="semana-grid"></div>
+                </section>
+
+                <section class="card">
+                    <div class="card-header">
+                        <h2>Mi Rutina</h2>
+                        <button id="btn-reset-rutina" class="btn-link">Reiniciar</button>
+                    </div>
+
+                    <ul id="lista-ejercicios" class="lista-items"></ul>
+
+                    <form id="form-nuevo-ejercicio" class="form-stack nuevo-ejercicio-box">
+                        <span class="schedule-label">AGREGAR EJERCICIO A MI RUTINA</span>
+                        <input type="text" id="input-ejercicio" placeholder="Nombre (ej: Hip Thrust con barra)" required>
+                        <input type="text" id="input-ejercicio-desc" placeholder="Descripción o series (ej: 4x12, pausa 1s arriba)">
+                        <input type="url" id="input-ejercicio-url" placeholder="Link de YouTube (ej: https://youtube.com/...)">
+                        <button type="submit" class="btn-primary btn-sm">+ Agregar ejercicio</button>
+                    </form>
+                </section>
+            </div>
+
+            <!-- VISTA 4: OBJETIVO Y PROGRESO CORPORAL -->
+            <div id="vista-progreso" class="vista oculto">
+                <section class="card">
+                    <div class="card-header">
+                        <h2 id="obj-titulo-tipo">🎯 Pérdida de grasa</h2>
+                        <button type="button" id="btn-editar-objetivo" class="btn-link">Configurar</button>
+                    </div>
+
+                    <div class="objetivo-pesos-row">
+                        <div class="peso-pill-box">
+                            <span class="schedule-label">INICIAL</span>
+                            <strong id="obj-peso-inicial">60 kg</strong>
+                        </div>
+                        <div class="peso-pill-box actual">
+                            <span class="schedule-label">ACTUAL</span>
+                            <strong id="obj-peso-actual">60 kg</strong>
+                        </div>
+                        <div class="peso-pill-box">
+                            <span class="schedule-label">META</span>
+                            <strong id="obj-peso-meta">50 kg</strong>
+                        </div>
+                    </div>
+
+                    <div class="macro-item">
+                        <div class="macro-label">
+                            <span id="obj-texto-bajado">0 kg bajados</span>
+                            <span id="obj-texto-faltante">Faltan 10 kg (0%)</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div id="obj-barra-progreso" class="progress-fill"></div>
+                        </div>
+                    </div>
+
+                    <div class="imc-grid">
+                        <div class="imc-card-mini">
+                            <span class="schedule-label">IMC ACTUAL</span>
+                            <strong id="obj-imc-actual">22.9</strong>
+                            <small id="obj-cat-actual" class="muted-text">Peso saludable</small>
+                        </div>
+                        <div class="imc-card-mini">
+                            <span class="schedule-label">IMC META</span>
+                            <strong id="obj-imc-meta">19.1</strong>
+                            <small id="obj-cat-meta" class="muted-text">Peso saludable</small>
+                        </div>
+                    </div>
+
+                    <form id="form-config-objetivo" class="form-stack config-objetivo-box oculto">
+                        <label class="schedule-label">TIPO DE OBJETIVO</label>
+                        <select id="input-obj-tipo">
+                            <option value="Pérdida de grasa">Pérdida de grasa</option>
+                            <option value="Recomposición corporal">Recomposición corporal</option>
+                            <option value="Mantención">Mantención</option>
+                            <option value="Aumento muscular">Aumento muscular</option>
+                        </select>
+
+                        <div class="form-row">
+                            <div class="flex-1">
+                                <span class="schedule-label">INICIAL (KG)</span>
+                                <input type="number" id="input-obj-inicial" step="0.1" required class="flex-2">
+                            </div>
+                            <div class="flex-1">
+                                <span class="schedule-label">ACTUAL (KG)</span>
+                                <input type="number" id="input-obj-actual" step="0.1" required class="flex-2">
+                            </div>
+                            <div class="flex-1">
+                                <span class="schedule-label">META (KG)</span>
+                                <input type="number" id="input-obj-meta" step="0.1" required class="flex-2">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="flex-1">
+                                <span class="schedule-label">ESTATURA (CM)</span>
+                                <input type="number" id="input-obj-estatura" required class="flex-2">
+                            </div>
+                            <div class="flex-1">
+                                <span class="schedule-label">EDAD</span>
+                                <input type="number" id="input-obj-edad" required class="flex-2">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="flex-1">
+                                <span class="schedule-label">CINTURA (CM)</span>
+                                <input type="number" id="input-obj-cintura" step="0.5" class="flex-2">
+                            </div>
+                            <div class="flex-1">
+                                <span class="schedule-label">PECHO/BUSTO (CM)</span>
+                                <input type="number" id="input-obj-pecho" step="0.5" class="flex-2">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-primary btn-sm">Guardar objetivo</button>
+                    </form>
+                </section>
+
+                <section class="card card-peach">
+                    <div class="card-header">
+                        <h2>📊 Estadísticas y Plan</h2>
+                        <span id="stat-dias-registrados" class="pill-tag">0 días</span>
+                    </div>
+
+                    <div class="stats-2col">
+                        <div class="stat-box-white">
+                            <span class="schedule-label">PROMEDIO DIARIO</span>
+                            <strong id="stat-prom-kcal">0 kcal</strong>
+                            <small id="stat-prom-prot" class="muted-text">0g proteína/día</small>
+                        </div>
+                        <div class="stat-box-white">
+                            <span class="schedule-label">SUGERIDO POR IMC</span>
+                            <strong id="stat-sug-kcal">1350 kcal</strong>
+                            <small id="stat-sug-prot" class="muted-text">96g proteína/día</small>
+                        </div>
+                    </div>
+
+                    <button type="button" id="btn-aplicar-metas-sugeridas" class="btn-secondary" style="margin-top: 10px;">
+                        Aplicar calorías y proteína sugeridas a mi plan
+                    </button>
+                </section>
+
+                <section class="card">
+                    <div class="card-header">
+                        <h2>📸 Registrar Avance y Foto</h2>
+                    </div>
+
+                    <form id="form-nuevo-avance" class="form-stack">
+                        <div class="form-row">
+                            <input type="number" id="avance-peso" step="0.1" placeholder="Peso hoy (kg)" required class="flex-1">
+                            <input type="number" id="avance-cintura" step="0.5" placeholder="Cintura (cm)" class="flex-1">
+                            <input type="number" id="avance-pecho" step="0.5" placeholder="Pecho (cm)" class="flex-1">
+                        </div>
+                        <input type="text" id="avance-nota" placeholder="Nota opcional (ej: Semana 2, me siento con más energía)">
+
+                        <label class="foto-upload-btn">
+                            <input type="file" id="avance-foto-input" accept="image/*" class="oculto">
+                            <span id="avance-foto-label">📷 Seleccionar o tomar foto de progreso</span>
+                        </label>
+
+                        <button type="submit" class="btn-primary">Guardar registro de progreso</button>
+                    </form>
+
+                    <h3 class="subtitulo">Mi Evolución</h3>
+                    <div id="lista-registros-progreso" class="evolucion-list"></div>
+                </section>
+            </div>
+
+            <!-- VISTA 5: HISTORIAL TODO EN 1 -->
+            <div id="vista-historial" class="vista oculto">
+                <section class="card">
+                    <div class="card-header">
+                        <button id="btn-semana-prev" class="btn-circle-nav">‹</button>
+                        <h2 id="historial-mes-titulo">diciembre de 2026</h2>
+                        <button id="btn-semana-next" class="btn-circle-nav">›</button>
+                    </div>
+
+                    <div id="historial-strip" class="historial-strip"></div>
+                </section>
+
+                <h3 id="historial-fecha-titulo" class="fecha-separador">9 de diciembre de 2026</h3>
+
+                <section class="card">
+                    <div class="card-header">
+                        <h2>⏱️ Ayuno del día</h2>
+                        <span id="hist-ayuno-estado" class="pill-tag">Sin registro</span>
+                    </div>
+                    <div id="hist-ayuno-detalle" class="hist-detalle-box">
+                        <p class="muted-text">No hay ayunos registrados en esta fecha.</p>
+                    </div>
+                </section>
+
+                <section class="card">
+                    <div class="card-header">
+                        <h2>🥗 Nutrición</h2>
+                        <span id="hist-kcal-badge" class="pill-tag peach">0 / 1200 kcal</span>
+                    </div>
+                    <div class="hist-macros-mini">
+                        <span>Proteína: <strong id="hist-prot-texto">0 / 90 g</strong></span>
+                        <span>Restante: <strong id="hist-restante-texto">1200 kcal</strong></span>
+                    </div>
+                    <ul id="hist-lista-comidas" class="lista-items" style="margin-top: 10px;"></ul>
+                </section>
+
+                <section class="card">
+                    <div class="card-header">
+                        <h2>🏋️ Entrenamiento</h2>
+                        <button id="btn-hist-toggle-entreno" class="btn-secondary btn-sm">Marcar día</button>
+                    </div>
+                    <p id="hist-entreno-texto" class="muted-text">Día de descanso</p>
+                </section>
+            </div>
+        </main>
+
+        <!-- BARRA INFERIOR FLOTANTE (5 PESTAÑAS LIMPIAS) -->
+        <nav class="bottom-nav">
+            <button class="nav-btn active" data-target="vista-inicio">Hoy</button>
+            <button class="nav-btn" data-target="vista-comidas">Comidas</button>
+            <button class="nav-btn" data-target="vista-rutina">Rutina</button>
+            <button class="nav-btn" data-target="vista-progreso">Progreso</button>
+            <button class="nav-btn" data-target="vista-historial">Historial</button>
+        </nav>
+    </div>
+
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
